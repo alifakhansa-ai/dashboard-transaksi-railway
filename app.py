@@ -32,7 +32,6 @@ st.markdown("""
         max-width: 1220px;
     }
 
-    /* Status Pill Live */
     .status-pill {
         background: rgba(16, 185, 129, 0.12);
         border: 1px solid rgba(16, 185, 129, 0.35);
@@ -54,7 +53,6 @@ st.markdown("""
         box-shadow: 0 0 8px #10b981;
     }
 
-    /* Hero Card */
     .hero-card {
         background: linear-gradient(145deg, rgba(16, 36, 27, 0.85), rgba(8, 20, 15, 0.92));
         border: 1px solid rgba(52, 211, 153, 0.22);
@@ -88,7 +86,6 @@ st.markdown("""
         margin-bottom: 1.6rem;
     }
 
-    /* KPI Grid */
     .kpi-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -119,7 +116,6 @@ st.markdown("""
         font-weight: 500;
     }
 
-    /* Section Card */
     .section-card {
         background: linear-gradient(145deg, rgba(14, 30, 23, 0.8), rgba(7, 17, 13, 0.9));
         border: 1px solid rgba(52, 211, 153, 0.18);
@@ -142,7 +138,6 @@ st.markdown("""
         margin-bottom: 1rem;
     }
 
-    /* Kartu Menu Teh Ndeso */
     .menu-card {
         background: rgba(255, 255, 255, 0.03);
         border: 1px solid rgba(52, 211, 153, 0.22);
@@ -156,7 +151,6 @@ st.markdown("""
         background: rgba(16, 185, 129, 0.08);
     }
 
-    /* Input, NumberInput, Selectbox */
     div[data-baseweb="input"] > div, div[data-baseweb="select"] > div {
         background-color: rgba(255, 255, 255, 0.05) !important;
         border: 1px solid rgba(52, 211, 153, 0.25) !important;
@@ -166,7 +160,6 @@ st.markdown("""
     input { color: #ffffff !important; }
     label { color: #d1d5db !important; font-weight: 600 !important; }
 
-    /* Form Container */
     [data-testid="stForm"] {
         background: rgba(16, 36, 27, 0.55);
         border: 1px solid rgba(52, 211, 153, 0.25);
@@ -175,7 +168,6 @@ st.markdown("""
         margin-bottom: 1.2rem;
     }
 
-    /* Tombol Pill Hijau */
     .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {
         background: linear-gradient(135deg, #10b981, #059669) !important;
         color: #ffffff !important;
@@ -191,7 +183,6 @@ st.markdown("""
         box-shadow: 0 6px 20px rgba(16, 185, 129, 0.55) !important;
     }
 
-    /* Tab Navigasi Pill */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
         background: rgba(10, 25, 18, 0.85);
@@ -216,7 +207,6 @@ st.markdown("""
     }
     .stTabs [data-baseweb="tab-highlight"] { display: none; }
 
-    /* Floating Bottom Navbar */
     .bottom-nav {
         position: fixed;
         bottom: 16px;
@@ -262,7 +252,6 @@ if db_url.startswith("mysql://"):
 
 engine = create_engine(db_url)
 
-# Pastikan tabel daftar_menu tersedia di MySQL
 with engine.begin() as conn:
     conn.execute(text("""
         CREATE TABLE IF NOT EXISTS daftar_menu (
@@ -295,9 +284,7 @@ col_uang = find_col(["total", "pendapatan", "omzet", "subtotal", "nominal", "har
 col_harga_satuan = find_col(["harga_satuan", "harga"])
 col_tgl = find_col(["tanggal", "tgl", "date", "waktu", "created"])
 
-# Gabungkan daftar menu dari database transaksi + tabel daftar_menu baru
-semua_menu_dict = {}  # {nama_menu: {"kategori": ..., "harga": ...}}
-
+semua_menu_dict = {}
 if col_produk and not df.empty:
     for _, r in df.iterrows():
         nm = str(r[col_produk]).strip()
@@ -338,7 +325,6 @@ with col_status:
     </div>
     """, unsafe_allow_html=True)
 
-# Terapkan Filter
 df_filtered = df.copy()
 if pilih_kategori != "Semua Kategori" and "kategori" in df_filtered.columns:
     df_filtered = df_filtered[df_filtered["kategori"] == pilih_kategori]
@@ -347,7 +333,6 @@ if keyword:
     mask = df_filtered.astype(str).apply(lambda col: col.str.contains(keyword, case=False, na=False)).any(axis=1)
     df_filtered = df_filtered[mask]
 
-# Hitung KPI
 total_trx = len(df_filtered)
 jml_varian = len(semua_menu_dict)
 
@@ -368,7 +353,7 @@ st.markdown(f"""
         <span class="hero-highlight">Pantau Performa & Tren Real-Time.</span>
     </div>
     <div class="hero-sub">
-        Tambahkan varian menu baru Teh Ndeso, catat transaksi harian cabang, dan pantau grafik pendapatan bulanan secara langsung.
+        Tambahkan varian menu baru Teh Ndeso, impor file Excel penjualan, dan pantau grafik pendapatan bulanan secara langsung.
     </div>
     <div class="kpi-grid">
         <div class="kpi-box">
@@ -387,11 +372,11 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# 7. Tab Navigasi Utama (4 Menu)
+# 7. Tab Navigasi Utama
 tab_grafik, tab_menu, tab_input, tab_data = st.tabs([
     "📊 Dashboard & Grafik",
     "🍵 Input & Daftar Menu",
-    "➕ Input Transaksi Mitra",
+    "➕ Input / Import Excel",
     "📑 Riwayat Data"
 ])
 
@@ -555,7 +540,7 @@ with tab_menu:
                     }])
                     new_menu_df.to_sql("daftar_menu", con=engine, if_exists="append", index=False)
                     st.cache_data.clear()
-                    st.success(f"✅ Menu '{nama_menu_baru.strip()}' berhasil ditambahkan! Sekarang sudah muncul di katalog & form transaksi mitra.")
+                    st.success(f"✅ Menu '{nama_menu_baru.strip()}' berhasil ditambahkan!")
                     st.rerun()
                 except Exception as e:
                     st.error(f"❌ Gagal menyimpan menu: {e}")
@@ -563,7 +548,6 @@ with tab_menu:
     st.markdown('<div class="section-tag" style="margin-top:1.5rem;">KATALOG AKTIF</div>', unsafe_allow_html=True)
     st.markdown(f'<div class="section-heading">🍵 Daftar Semua Menu Teh Ndeso ({len(semua_menu_dict)} Varian)</div>', unsafe_allow_html=True)
 
-    # Hitung frekuensi penjualan tiap menu dari df transaksi
     freq_map = {}
     if col_produk and not df.empty:
         freq_map = df[col_produk].value_counts().to_dict()
@@ -590,16 +574,53 @@ with tab_menu:
 
     st.markdown('</div>', unsafe_allow_html=True)
 
-# --- TAB 3: FORM INPUT TRANSAKSI MITRA ---
+# --- TAB 3: INPUT SATUAN & IMPORT FILE EXCEL / CSV ---
 with tab_input:
     st.markdown('<div class="section-card" id="input">', unsafe_allow_html=True)
-    st.markdown('<div class="section-tag">FORMULIR PENJUALAN MITRA</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-heading">➕ Catat Transaksi Penjualan Teh Ndeso</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-tag">IMPOR DATA MASSAL</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-heading">📂 Upload File Excel (.xlsx) atau CSV Baru</div>', unsafe_allow_html=True)
 
     input_cols = [c for c in df.columns if c.lower() not in ["id", "index", "unnamed: 0"]]
-    daftar_nama_menu = sorted(list(semua_menu_dict.keys()))
+    st.caption(f"Pastikan nama kolom di Excel sesuai dengan database saat ini: `{', '.join(input_cols)}`")
 
-    # Pemilih Menu di luar form agar otomatis mengisi Kategori & Harga default
+    uploaded_file = st.file_uploader("Pilih file Excel (.xlsx / .xls) atau CSV", type=["xlsx", "xls", "csv"])
+    if uploaded_file is not None:
+        try:
+            if uploaded_file.name.endswith(".csv"):
+                df_upload = pd.read_csv(uploaded_file)
+            else:
+                df_upload = pd.read_excel(uploaded_file)
+
+            st.write(f"Pratinjau Data Baru (**{len(df_upload):,} baris**, **{len(df_upload.columns)} kolom**):")
+            st.dataframe(df_upload.head(5), use_container_width=True)
+
+            mode_simpan = st.radio(
+                "Pilih cara menyimpan ke database:",
+                [
+                    "➕ Tambahkan ke data yang sudah ada (Append)",
+                    "🔄 Ganti / Timpa seluruh data transaksi lama dengan file ini (Replace)"
+                ]
+            )
+
+            if st.button("🚀 Proses & Simpan Data Excel ke Database"):
+                if "Replace" in mode_simpan:
+                    df_upload.to_sql("data_transaksi", con=engine, if_exists="replace", index=False)
+                    msg_sukses = f"✅ Seluruh data transaksi berhasil DIGANTI dengan {len(df_upload):,} baris baru!"
+                else:
+                    df_upload.to_sql("data_transaksi", con=engine, if_exists="append", index=False)
+                    msg_sukses = f"✅ Berhasil MENAMBAHKAN {len(df_upload):,} baris transaksi baru!"
+
+                st.cache_data.clear()
+                st.success(msg_sukses)
+                st.rerun()
+        except Exception as e:
+            st.error(f"❌ Gagal membaca atau menyimpan file Excel: {e}")
+
+    st.markdown("<hr style='border-color:rgba(255,255,255,0.1); margin: 1.8rem 0;'>", unsafe_allow_html=True)
+    st.markdown('<div class="section-tag">FORMULIR SATUAN</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-heading">➕ Catat 1 Transaksi Penjualan Teh Ndeso</div>', unsafe_allow_html=True)
+
+    daftar_nama_menu = sorted(list(semua_menu_dict.keys()))
     selected_menu_prefill = None
     if col_produk and daftar_nama_menu:
         selected_menu_prefill = st.selectbox("Pilih Menu yang Terjual (Otomatis isi kategori & harga):", daftar_nama_menu)
@@ -646,25 +667,10 @@ with tab_input:
                 new_row_df = pd.DataFrame([form_values])
                 new_row_df.to_sql("data_transaksi", con=engine, if_exists="append", index=False)
                 st.cache_data.clear()
-                st.success("✅ Transaksi berhasil disimpan! Grafik dan total pendapatan otomatis diperbarui.")
+                st.success("✅ Transaksi berhasil disimpan!")
                 st.rerun()
             except Exception as e:
                 st.error(f"❌ Gagal menyimpan data: {e}")
-
-    with st.expander("📤 Upload Laporan Penjualan Harian (File CSV)"):
-        st.caption(f"Kolom tabel database: `{', '.join(input_cols)}`")
-        uploaded_csv = st.file_uploader("Pilih file CSV", type=["csv"])
-        if uploaded_csv is not None:
-            df_upload = pd.read_csv(uploaded_csv)
-            st.dataframe(df_upload.head(5), use_container_width=True)
-            if st.button("🚀 Simpan Semua Data CSV"):
-                try:
-                    df_upload.to_sql("data_transaksi", con=engine, if_exists="append", index=False)
-                    st.cache_data.clear()
-                    st.success(f"✅ Berhasil menambahkan {len(df_upload)} transaksi baru!")
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"❌ Gagal import CSV: {e}")
 
     st.markdown('</div>', unsafe_allow_html=True)
 
@@ -693,6 +699,6 @@ st.markdown("""
     <a href="#beranda" class="nav-item active">🏠 Ringkasan</a>
     <a href="#grafik" class="nav-item">📊 Analitik</a>
     <a href="#menu" class="nav-item">🍵 Input Menu</a>
-    <a href="#input" class="nav-item">➕ Input Transaksi</a>
+    <a href="#input" class="nav-item">📂 Import Excel</a>
 </div>
 """, unsafe_allow_html=True)
